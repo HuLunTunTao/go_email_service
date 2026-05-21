@@ -6,7 +6,11 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 )
 
-var jwtKey=[]byte("key")
+var jwtKey []byte
+
+func InitJWT(){
+	jwtKey=[]byte(AppConfig.JWT.Secret)
+}
 
 func GenerateJWT() (string,error) {
 	claims:=jwt.MapClaims{
