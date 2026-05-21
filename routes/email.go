@@ -8,7 +8,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func RegisterRoutes(r *gin.Engine){
+func RegisterEmailRoutes(r *gin.Engine){
 	r.POST("send_verfication",func(c *gin.Context){
 		token:=c.GetHeader("Authorization")
 		if !utils.VerifyJWT(token){

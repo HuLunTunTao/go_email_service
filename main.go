@@ -16,7 +16,8 @@ func main() {
     tasks.StartEmailWorker()
 
     r := gin.Default()
-    routes.RegisterRoutes(r)
+    routes.RegisterEmailRoutes(r)
+	routes.RegisterAuthRoutes(r)
 
 	port:=utils.AppConfig.NET.Port
 
