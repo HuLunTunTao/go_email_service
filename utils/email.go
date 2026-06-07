@@ -4,8 +4,12 @@ import (
 	"crypto/tls"
 	"fmt"
 	"log"
+	"mime"
 	"net/smtp"
+	"strings"
 )
+
+const defaultVerificationSubject = "【禾易遗】校园邮箱验证码"
 
 func SendEmail(to string, code string) {
 	body, _ := RenderTemplate("verification.html", map[string]string{
@@ -13,15 +17,37 @@ func SendEmail(to string, code string) {
 		"Code": code,
 	})
 
-	msg := []byte("MIME-version: 1.0;\nContent-Type: text/html; charset=\"UTF-8\";\n\n" + body)
-
 	smtpCfg := AppConfig.SMTP
+	subject := smtpCfg.Subject
+	if strings.TrimSpace(subject) == "" {
+		subject = defaultVerificationSubject
+	}
+	msg := buildHTMLMessage(smtpCfg.Email, to, subject, body)
+
 	err := sendMail(smtpCfg.Host, smtpCfg.Port, smtpCfg.Email, smtpCfg.Password, to, msg)
 	if err != nil {
 		log.Printf("[SMTP] 向 %s 发送邮件验证码失败: %v", to, err)
 	} else {
 		log.Printf("[SMTP] 向 %s 发送邮件验证码 %s 成功", to, code)
 	}
+}
+
+func buildHTMLMessage(from string, to string, subject string, body string) []byte {
+	encodedSubject := mime.QEncoding.Encode("UTF-8", sanitizeHeaderValue(subject))
+	encodedFromName := mime.QEncoding.Encode("UTF-8", "禾易遗")
+	headers := []string{
+		"From: " + encodedFromName + " <" + sanitizeHeaderValue(from) + ">",
+		"To: " + sanitizeHeaderValue(to),
+		"Subject: " + encodedSubject,
+		"MIME-Version: 1.0",
+		"Content-Type: text/html; charset=UTF-8",
+		"Content-Transfer-Encoding: 8bit",
+	}
+	return []byte(strings.Join(headers, "\r\n") + "\r\n\r\n" + body)
+}
+
+func sanitizeHeaderValue(value string) string {
+	return strings.NewReplacer("\r", "", "\n", "").Replace(value)
 }
 
 func sendMail(host string, port int, from string, password string, to string, msg []byte) error {
